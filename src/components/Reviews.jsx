@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { fetchPublicReviews, insertReview } from "../lib/reviewsApi";
+import { formatDate } from "../utils/formatters";
 
 const Reviews = () => {
   const [reviews, setReviews] = useState([]);
@@ -15,18 +16,10 @@ const Reviews = () => {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
 
-  const formatDate = (dateValue) => {
-    return new Date(dateValue).toLocaleDateString("es-AR");
-  };
-
   const getReviews = async () => {
     setLoading(true);
 
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("id, name, service, rating, comment, created_at")
-      .eq("approved", true)
-      .order("created_at", { ascending: false });
+    const { data, error } = await fetchPublicReviews();
 
     if (error) {
       console.error("Error al cargar opiniones:", error.message);
@@ -66,7 +59,7 @@ const Reviews = () => {
     };
 
     try {
-      const { error } = await supabase.from("reviews").insert([newReview]);
+      const { error } = await insertReview(newReview);
 
       if (error) {
         console.error("Error al enviar opinión:", error.message);

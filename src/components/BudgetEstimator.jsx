@@ -1,95 +1,8 @@
+import { tasks } from "../data/publicBudgetTasks";
+import { formatCurrency } from "../utils/formatters";
+import { buildWhatsAppUrl } from "../data/businessConfig";
+import { estimateRange, getTaskPrice, createItemId } from "../utils/publicBudgetMath";
 import { useState } from "react";
-
-const tasks = [
-  {
-    id: "reparacion-boca",
-    category: "Electricidad",
-    name: "Reparación de boca de electricidad",
-    type: "fixed",
-    price: 16000,
-  },
-  {
-    id: "instalacion-boca",
-    category: "Electricidad",
-    name: "Instalación de boca de electricidad",
-    type: "fixed",
-    price: 25000,
-  },
-  {
-    id: "termica",
-    category: "Electricidad",
-    name: "Agregado de térmica",
-    type: "fixed",
-    price: 25000,
-  },
-  {
-    id: "disyuntor",
-    category: "Electricidad",
-    name: "Agregado de disyuntor",
-    type: "fixed",
-    price: 25000,
-  },
-  {
-    id: "ventilador-techo",
-    category: "Electricidad",
-    name: "Instalación de ventilador de techo",
-    type: "fixed",
-    price: 70000,
-  },
-  {
-    id: "artefacto-iluminacion",
-    category: "Electricidad",
-    name: "Cambio o instalación de artefacto de iluminación",
-    type: "fixed",
-    price: 30000,
-  },
-  {
-    id: "montaje-tv",
-    category: "Montajes",
-    name: "Montaje de TV en pared",
-    type: "fixed",
-    price: 45000,
-  },
-  {
-    id: "cctv",
-    category: "Seguridad electrónica",
-    name: "Instalación de CCTV / cámaras de seguridad",
-    type: "percentage",
-    percentage: 0.4,
-    referenceLabel: "Valor estimado de materiales + equipamiento",
-  },
-  {
-    id: "alarma",
-    category: "Seguridad electrónica",
-    name: "Instalación de sistema de alarma",
-    type: "percentage",
-    percentage: 0.4,
-    referenceLabel: "Valor estimado de materiales + equipamiento",
-  },
-  {
-    id: "control-accesos",
-    category: "Seguridad electrónica",
-    name: "Instalación de control de accesos",
-    type: "percentage",
-    percentage: 0.4,
-    referenceLabel: "Valor estimado de materiales + equipamiento",
-  },
-  {
-    id: "aire-acondicionado",
-    category: "Climatización",
-    name: "Instalación de aire acondicionado",
-    type: "percentage",
-    percentage: 0.4,
-    referenceLabel: "Valor estimado del equipo",
-  },
-  {
-    id: "calculo-termico",
-    category: "Climatización",
-    name: "Cálculo térmico y asesoramiento técnico: SIN CARGO",
-    type: "fixed",
-    price: 0,
-  },
-];
 
 const BudgetEstimator = () => {
   const [selectedTaskId, setSelectedTaskId] = useState(tasks[0].id);
@@ -105,33 +18,21 @@ const BudgetEstimator = () => {
     return acc + item.price * item.quantity;
   }, 0);
 
-  const minTotal = Math.round(total * 0.9);
-  const maxTotal = Math.round(total * 1.15);
-
-  const formatCurrency = (value) => {
-    return value.toLocaleString("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      maximumFractionDigits: 0,
-    });
-  };
+  const { minTotal, maxTotal } = estimateRange(total);
 
   const handleAddTask = (event) => {
     event.preventDefault();
 
-    if (!selectedTask || quantity < 1) return;
-    if (selectedTask.type === "percentage" && Number(referenceValue) <= 0) {
+    if (!selectedTask || !Number.isInteger(Number(quantity)) || Number(quantity) < 1) return;
+    if (selectedTask.type === "percentage" && (!Number.isFinite(Number(referenceValue)) || Number(referenceValue) <= 0)) {
       alert("Ingresá un valor estimado para calcular esta tarea.");
       return;
     }
 
-    const unitPrice =
-      selectedTask.type === "percentage"
-        ? Number(referenceValue) * selectedTask.percentage
-        : selectedTask.price;
+    const unitPrice = getTaskPrice(selectedTask, referenceValue);
 
     const newItem = {
-      id: crypto.randomUUID(),
+      id: createItemId(),
       taskId: selectedTask.id,
       category: selectedTask.category,
       name: selectedTask.name,
@@ -143,7 +44,7 @@ const BudgetEstimator = () => {
       notes: notes.trim(),
     };
 
-    setBudgetItems([...budgetItems, newItem]);
+    setBudgetItems((current) => [...current, newItem]);
 
     setQuantity(1);
     setHasMaterials("yes");
@@ -152,7 +53,7 @@ const BudgetEstimator = () => {
   };
 
   const handleRemoveTask = (id) => {
-    setBudgetItems(budgetItems.filter((item) => item.id !== id));
+    setBudgetItems((current) => current.filter((item) => item.id !== id));
   };
 
   const buildWhatsAppMessage = () => {
@@ -181,9 +82,7 @@ const BudgetEstimator = () => {
     )}.\n\nEntiendo que el valor final puede variar según materiales, estado de la instalación, accesibilidad y evaluación técnica previa.`;
   };
 
-  const whatsappUrl = `https://wa.me/5491162623005?text=${encodeURIComponent(
-    buildWhatsAppMessage()
-  )}`;
+  const whatsappUrl = buildWhatsAppUrl(buildWhatsAppMessage());
 
   return (
     <>
@@ -371,6 +270,7 @@ const BudgetEstimator = () => {
                 <a
                   href={whatsappUrl}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="mt-6 inline-block w-full rounded-md bg-emerald-500 px-5 py-3 text-center font-semibold text-white transition hover:bg-emerald-600"
                 >
                   Consultar por WhatsApp

@@ -1,10 +1,14 @@
+import { fetchAdminReviews, removeReview } from "../lib/reviewsApi";
+import { formatDate } from "../utils/formatters";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import AdminQuickCalculator from "../components/AdminQuickCalculator";
+import WorkAgenda from "../components/agenda/WorkAgenda";
 
 const Admin = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("agenda");
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
 
@@ -18,18 +22,11 @@ const Admin = () => {
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [adminMessage, setAdminMessage] = useState("");
 
-  const formatDate = (dateValue) => {
-    return new Date(dateValue).toLocaleDateString("es-AR");
-  };
-
   const getReviews = async () => {
     setReviewsLoading(true);
     setAdminMessage("");
 
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("id, name, service, rating, comment, approved, created_at")
-      .order("created_at", { ascending: false });
+    const { data, error } = await fetchAdminReviews();
 
     setReviewsLoading(false);
 
@@ -148,11 +145,16 @@ const Admin = () => {
 
     setAdminMessage("");
 
-    const { error } = await supabase.from("reviews").delete().eq("id", id);
+    const { data, error } = await removeReview(id);
 
     if (error) {
       console.error("Error al eliminar opinión:", error.message);
       setAdminMessage("No se pudo eliminar la opinión.");
+      return;
+    }
+
+    if (!data) {
+      setAdminMessage("No se eliminó ninguna opinión. Verificá los permisos.");
       return;
     }
 
@@ -181,7 +183,7 @@ const Admin = () => {
           <h1 className="text-2xl font-bold text-slate-900">Panel admin</h1>
 
           <p className="mt-2 text-slate-600">
-            Iniciá sesión para gestionar las opiniones publicadas.
+            Iniciá sesión para gestionar la agenda, presupuestos y opiniones.
           </p>
 
           <div className="mt-6">
@@ -231,7 +233,7 @@ const Admin = () => {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
+    <main className="min-h-screen bg-slate-100 px-2 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-4 rounded-xl bg-white p-6 shadow-md md:flex-row md:items-center md:justify-between">
           <div>
@@ -249,6 +251,16 @@ const Admin = () => {
           </button>
         </div>
 
+        <nav aria-label="Secciones del administrador" className="mt-5 grid grid-cols-3 gap-2">
+          {[["agenda", "Agenda"], ["budget", "Presupuestos"], ["reviews", "Opiniones"]].map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)} className={`rounded-md px-2 py-3 text-xs font-semibold sm:text-base ${activeTab === id ? "bg-sky-700 text-white" : "bg-white text-slate-700"}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div hidden={activeTab !== "agenda"}><WorkAgenda /></div>
+        <div hidden={activeTab !== "budget"}><AdminQuickCalculator /></div>
+        <div hidden={activeTab !== "reviews"}>
         <section className="mt-8 rounded-xl bg-white p-6 shadow-md">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -329,9 +341,9 @@ const Admin = () => {
                 <hr className="border-sky-500" />
               </div>
             )}
-            <AdminQuickCalculator />
           </div>
         </section>
+        </div>
       </div>
     </main>
   );

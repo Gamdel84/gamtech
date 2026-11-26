@@ -1,3 +1,4 @@
+import { business } from "../data/businessConfig";
 import { useState } from "react";
 
 const Header = () => {
@@ -8,7 +9,7 @@ const Header = () => {
       <div className="flex items-center justify-between">
         <a href="#inicio" className="flex items-center">
           <img
-            src="/GAM_soluciones_tecnicas_logo.png"
+            src={business.logo}
             alt="GAM Soluciones Técnicas"
             className="h-16 w-auto md:h-24 lg:h-24"
           />
