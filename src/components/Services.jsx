@@ -1,5 +1,6 @@
 import { services } from "../data/services";
 import ServiceCard from "./ServiceCard";
+import ThermalCalculator from "./ThermalCalculator";
 
 const Services = () => {
   return (
@@ -26,6 +27,7 @@ const Services = () => {
           <p className="mt-2 text-2xl leading-relaxed">
             <b className="text-2xl text-red-500 underline">CÁLCULO TÉRMICO</b><b className= "text-2xl text-red-500">:</b> Si aún no compraste tu equipo, puedo asesorarte de forma gratuita, para comprar con seguridad y garantizar una buena climatización todo el año.
           </p>
+          <ThermalCalculator />
         </div>
     </section>
   );
