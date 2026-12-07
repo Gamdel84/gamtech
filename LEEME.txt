@@ -1,0 +1,6 @@
+GAM - Agenda de trabajos
+1. Supabase > Authentication > Users: copiar el User UID de tu administrador.
+2. Abrir agenda.sql, reemplazar el UUID de ceros por ese UID. Ejecutar todo en SQL Editor > Run. No ejecutar sin reemplazar. Si ya existe una tabla appointments con otras policies, revisar antes de ejecutar.
+3. Copiar src/components/agenda (4 archivos), src/lib/appointmentsApi.js y src/utils/calendarUtils.js en sus rutas dentro del proyecto. Reemplazar src/pages/Admin.jsx solo si coincide con la versión del ZIP GAM_src_reorganizado_VERIFICADO; si hiciste cambios posteriores, integrar las pestañas/import en tu versión.
+4. npm run dev. Entrar al admin, guardar una actividad y recargar. Probar desde otro dispositivo, editar fecha, completar, eliminar. npm run build antes de publicar.
+No hay dependencias nuevas. La agenda no modifica las tablas de opiniones ni el presupuesto. Se mantiene el estado del presupuesto al cambiar de pestaña.
