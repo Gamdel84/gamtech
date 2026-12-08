@@ -4,10 +4,15 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import AdminQuickCalculator from "../components/AdminQuickCalculator";
+import PriceManager from "../components/prices/PriceManager";
+import ProfitSummary from "../components/admin/ProfitSummary";
 import WorkAgenda from "../components/agenda/WorkAgenda";
 
 const Admin = () => {
   const navigate = useNavigate();
+  const [profitRevision, setProfitRevision] = useState(0);
+  const [hideProfits, setHideProfits] = useState(false);
+  const refreshProfits = () => setProfitRevision(n => n + 1);
   const [activeTab, setActiveTab] = useState("agenda");
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -183,7 +188,7 @@ const Admin = () => {
           <h1 className="text-2xl font-bold text-slate-900">Panel admin</h1>
 
           <p className="mt-2 text-slate-600">
-            Iniciá sesión para gestionar la agenda, presupuestos y opiniones.
+            Iniciá sesión para gestionar la agenda, presupuestos, precios y opiniones.
           </p>
 
           <div className="mt-6">
@@ -243,23 +248,28 @@ const Admin = () => {
             </p>
           </div>
 
+          <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => navigate("/")} className="rounded-lg border border-sky-700 px-4 py-2 text-sky-700 transition-colors hover:bg-sky-700 hover:text-white">← Volver al sitio web</button>
           <button
             onClick={handleLogout}
             className="rounded-md bg-slate-900 px-5 py-2 font-semibold text-white transition hover:bg-slate-700"
           >
             Cerrar sesión
           </button>
+          </div>
         </div>
 
-        <nav aria-label="Secciones del administrador" className="mt-5 grid grid-cols-3 gap-2">
-          {[["agenda", "Agenda"], ["budget", "Presupuestos"], ["reviews", "Opiniones"]].map(([id, label]) => (
+        <ProfitSummary key={user.id} revision={profitRevision} hidden={hideProfits} onToggleVisibility={() => setHideProfits(value => !value)} />
+        <nav aria-label="Secciones del administrador" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[["agenda", "Agenda"], ["budget", "Presupuestos"], ["prices", "Precios"], ["reviews", "Opiniones"]].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)} className={`rounded-md px-2 py-3 text-xs font-semibold sm:text-base ${activeTab === id ? "bg-sky-700 text-white" : "bg-white text-slate-700"}`}>
               {label}
             </button>
           ))}
         </nav>
-        <div hidden={activeTab !== "agenda"}><WorkAgenda /></div>
-        <div hidden={activeTab !== "budget"}><AdminQuickCalculator /></div>
+        <div hidden={activeTab !== "agenda"}><WorkAgenda onProfitChange={refreshProfits} hideProfits={hideProfits} /></div>
+        <div hidden={activeTab !== "budget"}><AdminQuickCalculator catalogActive={activeTab === "budget"} /></div>
+        <div hidden={activeTab !== "prices"}><PriceManager active={activeTab === "prices"} /></div>
         <div hidden={activeTab !== "reviews"}>
         <section className="mt-8 rounded-xl bg-white p-6 shadow-md">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

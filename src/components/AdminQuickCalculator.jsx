@@ -4,13 +4,16 @@ import MaterialsCalculator, { createEmptyMaterial } from './MaterialsCalculator'
 import { amount, money, lineTotal, MATERIAL_MARKUP, taskLabel, materialLabel, budgetNote } from '../utils/budgetMath';
 import { generateBudgetPdf } from '../utils/generateBudgetPdf';
 
+const TRAVEL_RATES = [0, 5, 8, 12];
+
 const inputClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 outline-none focus:border-sky-700';
-const AdminQuickCalculator = () => {
+const AdminQuickCalculator = ({ catalogActive }) => {
   const [clientName, setClientName] = useState('');
   const [taskDescription, setTaskDescription] = useState('');
   const [tasks, setTasks] = useState([]);
   const [materials, setMaterials] = useState(() => [createEmptyMaterial()]);
   const [labor, setLabor] = useState('');
+  const [travelRate, setTravelRate] = useState(0);
   const [message, setMessage] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [resetKey, setResetKey] = useState(0);
@@ -19,7 +22,9 @@ const AdminQuickCalculator = () => {
   const laborAmount = amount(labor);
   const subtotalLabor = tasks.reduce((sum,t) => sum+lineTotal(t),0)+laborAmount;
   const materialsWithMarkup = subtotalMaterials*(1+MATERIAL_MARKUP);
-  const total = Math.round((subtotalLabor+materialsWithMarkup)*100)/100;
+  const subtotal = subtotalLabor + materialsWithMarkup;
+  const travelAmount = subtotal * travelRate / 100;
+  const total = Math.round((subtotal + travelAmount) * 100) / 100;
   const invalidNumber = (v) => String(v).trim() === '' || !Number.isFinite(Number(v)) || Number(v)<0;
   const validate = () => {
     if (tasks.some((t) => invalidNumber(t.price) || invalidNumber(t.quantity) || Number(t.quantity)<1 || !Number.isInteger(Number(t.quantity)))) {
@@ -32,7 +37,7 @@ const AdminQuickCalculator = () => {
     return true;
   };
   const handleClear = () => {
-    setClientName(''); setTaskDescription(''); setTasks([]); setMaterials([createEmptyMaterial()]); setLabor(''); setMessage(''); setResetKey((old) => old+1);
+    setClientName(''); setTaskDescription(''); setTasks([]); setMaterials([createEmptyMaterial()]); setLabor(''); setTravelRate(0); setMessage(''); setResetKey((old) => old+1);
   };
   const buildBudgetText = () => {
     const taskLines = tasks.map((t) => `- ${taskLabel(t)}`);
@@ -59,12 +64,30 @@ const AdminQuickCalculator = () => {
         <label className="text-sm font-semibold">Descripción de los trabajos<textarea className={inputClass} rows="4" value={taskDescription} onChange={(e) => setTaskDescription(e.target.value)} placeholder="Ej: Reparación de fuga y puesta en funcionamiento del equipo..." /></label>
       </div>
       <div onChange={() => setMessage('')} onClick={() => setMessage('')}>
-        <LaborCalculator key={resetKey} tasks={tasks} setTasks={setTasks} labor={labor} setLabor={setLabor} subtotal={subtotalLabor} />
+        <LaborCalculator catalogActive={catalogActive} key={resetKey} tasks={tasks} setTasks={setTasks} labor={labor} setLabor={setLabor} subtotal={subtotalLabor} />
         <MaterialsCalculator materials={materials} setMaterials={setMaterials} subtotal={subtotalMaterials} />
+      </div>
+      <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <p className="text-sm font-semibold">Viáticos (uso interno)</p>
+        <div role="group" aria-label="Porcentaje de viáticos" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {TRAVEL_RATES.map((rate) => (
+            <button
+              key={rate}
+              type="button"
+              aria-pressed={travelRate === rate}
+              onClick={() => { setTravelRate(rate); setMessage(''); }}
+              className={`rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${travelRate === rate ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}`}
+            >
+              {rate === 0 ? 'Sin viáticos' : `${rate}%`}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-slate-600">Se incluye en el total, sin detallarse en el presupuesto del cliente.</p>
       </div>
       <div className="mt-6 rounded-xl bg-slate-900 p-5 text-white">
         <div className="flex justify-between gap-4 text-sm text-slate-300"><span>Mano de obra</span><strong>{money(subtotalLabor)}</strong></div>
         <div className="mt-2 flex justify-between gap-4 text-sm text-slate-300"><span>Materiales</span><strong>{money(materialsWithMarkup)}</strong></div>
+        {travelRate > 0 && <div className="mt-2 flex justify-between gap-4 text-sm text-slate-300"><span>Viáticos ({travelRate}%)</span><strong>{money(travelAmount)}</strong></div>}
         <div className="mt-4 flex flex-wrap justify-between gap-4 border-t border-slate-700 pt-4 text-xl font-bold"><span>Total final</span><span>{money(total)}</span></div>
       </div>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">

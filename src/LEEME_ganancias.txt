@@ -1,0 +1,7 @@
+1. Ejecutar ganancias.sql en Supabase > SQL Editor. No requiere cambiar UID: usa las políticas existentes de appointments.
+2. Copiar únicamente los archivos src del ZIP en sus rutas. No reemplazar la carpeta src completa.
+3. Admin.jsx se basa en GAM_etapa1_precios.zip e incluye el botón Volver al sitio web. Si hiciste otros cambios locales, fusionarlos.
+4. npm run dev. Crear una actividad con ganancia 100000 sin cobrar; verificar que solo figure pendiente. Marcar Cobrado en la lista; verificar que se sume al mes/año de cobro. Desmarcar y verificar que se reste. Editar monto, eliminar una actividad de prueba y recargar. Verificar persistencia.
+5. El resumen mensual usa fecha de cobro para cobrado y fecha de actividad para pendiente. El pendiente general incluye todos los meses. Eliminar una actividad elimina también su ganancia del resumen. La fecha se asigna en Supabase al marcar cobrado; desmarcar borra la fecha.
+6. El botón Ocultar importes oculta resúmenes y lista, no el campo de edición. No se modifican los presupuestos, viáticos, precios ni el sitio público.
+7. Sintaxis JS/JSX comprobada con parser TypeScript; SQL y ejecución Vite/Supabase requieren prueba en tu entorno.

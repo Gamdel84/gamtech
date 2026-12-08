@@ -17,4 +17,10 @@ export const services = [
     description:
       "Instalación, limpieza, revisión y mantenimiento de equipos de aire acondicionado.",
   },
+  {
+    id: 4,
+    title: "Redes cableadas y WiFi",
+    description:
+      "Instlación, reparación y optimización de redes de datos.",
+  },
 ];

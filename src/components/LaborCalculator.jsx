@@ -1,10 +1,24 @@
-import { useState } from 'react';
-import { predefinedTasks } from '../data/predefinedTasks';
+import { useEffect, useState } from 'react';
+import { fetchTasks } from '../lib/tasksApi';
 import { money, amount, lineTotal } from '../utils/budgetMath';
 
 const inputClass = 'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-700';
-const LaborCalculator = ({ tasks, setTasks, labor, setLabor, subtotal }) => {
+const LaborCalculator = ({ tasks, setTasks, labor, setLabor, subtotal, catalogActive }) => {
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState([]);
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    if (!catalogActive) return;
+    let cancelled = false;
+    setStatus('Cargando catálogo…');
+    setCatalog([]);
+    fetchTasks().then(({ data, error }) => {
+      if (cancelled) return;
+      setCatalog(error ? [] : data.filter((task) => task.active));
+      setStatus(error ? 'No se pudo cargar el catálogo. Revisá Supabase y volvé a abrir Presupuestos.' : '');
+    }).catch(() => { if (!cancelled) setStatus('No se pudo cargar el catálogo.'); });
+    return () => { cancelled = true; };
+  }, [catalogActive]);
   const toggle = (task) => setTasks((old) => old.some((t) => t.id === task.id) ? old.filter((t) => t.id !== task.id) : [...old, { ...task, quantity: '1', price: task.price > 0 ? String(task.price) : '' }]);
   const update = (id, field, value) => setTasks((old) => old.map((t) => t.id === id ? { ...t, [field]: value } : t));
   return (
@@ -14,9 +28,11 @@ const LaborCalculator = ({ tasks, setTasks, labor, setLabor, subtotal }) => {
         {tasks.length ? `${tasks.length} tareas seleccionadas` : 'Seleccionar tareas preestablecidas'} {open ? '▴' : '▾'}
       </button>
       {open && <div className="mt-2 rounded-md border border-slate-200 p-3">
-        {predefinedTasks.map((task) => <label key={task.id} className="flex items-center gap-3 border-b border-slate-100 py-2 text-sm text-slate-700">
+        {status && <p role="status" className="text-sm text-slate-600">{status}</p>}
+        {!status && !catalog.length && <p className="text-sm text-slate-600">No hay tareas activas.</p>}
+        {catalog.map((task) => <label key={task.id} className="flex items-center gap-3 border-b border-slate-100 py-2 text-sm text-slate-700">
           <input type="checkbox" checked={tasks.some((t) => t.id === task.id)} onChange={() => toggle(task)} />
-          <span className="flex-1">{task.name}</span><span>{task.price > 0 ? money(task.price) : 'Sin precio'}</span>
+          <span className="flex-1">{task.name} <small className="block text-slate-500">{task.category}</small></span><span>{task.price > 0 ? money(task.price) : 'Sin precio'}</span>
         </label>)}
         <button type="button" onClick={() => setOpen(false)} className="mt-3 rounded-md bg-sky-700 px-4 py-2 text-white">Aceptar selección</button>
       </div>}

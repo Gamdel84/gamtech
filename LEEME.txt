@@ -1,6 +1,24 @@
-GAM - Agenda de trabajos
-1. Supabase > Authentication > Users: copiar el User UID de tu administrador.
-2. Abrir agenda.sql, reemplazar el UUID de ceros por ese UID. Ejecutar todo en SQL Editor > Run. No ejecutar sin reemplazar. Si ya existe una tabla appointments con otras policies, revisar antes de ejecutar.
-3. Copiar src/components/agenda (4 archivos), src/lib/appointmentsApi.js y src/utils/calendarUtils.js en sus rutas dentro del proyecto. Reemplazar src/pages/Admin.jsx solo si coincide con la versión del ZIP GAM_src_reorganizado_VERIFICADO; si hiciste cambios posteriores, integrar las pestañas/import en tu versión.
-4. npm run dev. Entrar al admin, guardar una actividad y recargar. Probar desde otro dispositivo, editar fecha, completar, eliminar. npm run build antes de publicar.
-No hay dependencias nuevas. La agenda no modifica las tablas de opiniones ni el presupuesto. Se mantiene el estado del presupuesto al cambiar de pestaña.
+GAM — Etapa 1: retiro estimador público + gestión privada de precios
+
+1. Hacé una copia del src actual fuera del repositorio.
+2. Supabase > Authentication > Users: copiá el User UID del administrador.
+3. Abrí precios.sql y reemplazá TODAS las apariciones del UID de ejemplo
+   00000000-0000-0000-0000-000000000000 por ese UID (son 3).
+4. Supabase > SQL Editor > New query: pegá y ejecutá el SQL completo.
+   La tabla public.tasks debería contener 24 tareas iniciales. Si ya existe
+   una tabla tasks ajena a este proyecto, no ejecutes el SQL sin revisarla.
+   No se cambian las tablas de opiniones ni agenda.
+5. Reemplazá la carpeta src completa por la del ZIP (no mezclar carpetas,
+   porque se retiraron cuatro archivos obsoletos). No reemplaces public,
+   package.json, .env.local ni otros archivos del proyecto.
+6. npm run dev. Probá Precios, cambiar un precio y abrir Presupuestos.
+   El catálogo se recarga al abrir cada pestaña. Las tareas ya seleccionadas
+   conservan su precio en el presupuesto en curso; quitá y volvé a seleccionar
+   una tarea para tomar el nuevo precio. El precio 0 equivale a sin precio.
+   La actualización masiva solo afecta tareas activas con precio mayor a cero.
+   El SQL aplica las actualizaciones masivas en una sola transacción.
+7. Verificá agenda, opiniones, PDF y cálculo térmico. Luego npm run build.
+8. git add -A src; git commit -m "Gestion privada de precios"; git push
+
+No se necesitan dependencias nuevas. SQL pendiente de ejecutar por el usuario.
+No se modificaron los textos comerciales ni la calculadora térmica.
